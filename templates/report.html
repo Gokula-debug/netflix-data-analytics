@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics Report — Netflix Analytics</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="report-page">
+
+<div class="report-container">
+  <div class="report-header">
+    <span class="logo-n">N</span>
+    <div>
+      <h1>Netflix Analytics Report</h1>
+      <p>Auto-generated data-driven insights</p>
+    </div>
+    <div class="report-actions">
+      <a href="/api/export/csv" class="btn-primary">⬇ Export CSV</a>
+      <a href="/api/export/report" class="btn-secondary">⬇ Export JSON</a>
+      <a href="/" class="btn-secondary">← Dashboard</a>
+    </div>
+  </div>
+
+  <div id="reportContent">
+    <div class="loading-wrap"><div class="spinner"></div><p>Generating report…</p></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  async function loadReport() {
+    const container = document.getElementById('reportContent');
+    try {
+      const [kpisRes, insightsRes] = await Promise.all([
+        fetch('/api/overview/kpis').then(r => r.json()),
+        fetch('/api/insights').then(r => r.json())
+      ]);
+
+      let html = '';
+
+      // KPI Summary
+      html += `<div class="report-section">
+        <h2>Platform Overview</h2>
+        <div class="report-kpi-grid">
+          <div class="report-kpi"><span>${(kpisRes.total_titles||0).toLocaleString()}</span>Total Titles</div>
+          <div class="report-kpi"><span>${(kpisRes.total_movies||0).toLocaleString()}</span>Movies</div>
+          <div class="report-kpi"><span>${(kpisRes.total_tv_shows||0).toLocaleString()}</span>TV Shows</div>
+          <div class="report-kpi"><span>${(kpisRes.total_countries||0).toLocaleString()}</span>Countries</div>
+          <div class="report-kpi"><span>${(kpisRes.total_genres||0).toLocaleString()}</span>Genres</div>
+          <div class="report-kpi"><span>${kpisRes.avg_movie_duration||0} min</span>Avg Movie Duration</div>
+        </div>
+      </div>`;
+
+      // Insights sections
+      const sectionLabels = {
+        overview:      'Overview Insights',
+        movies_shows:  'Movies vs TV Shows',
+        genres:        'Genre Insights',
+        countries:     'Country Insights',
+        release_years: 'Release Year Insights',
+        ratings:       'Content Rating Insights',
+        duration:      'Movie Duration Insights'
+      };
+
+      for (const [key, label] of Object.entries(sectionLabels)) {
+        const items = insightsRes[key] || [];
+        if (items.length) {
+          html += `<div class="report-section">
+            <h2>${label}</h2>
+            <ul class="insight-list">
+              ${items.map(i => `<li>${i}</li>`).join('')}
+            </ul>
+          </div>`;
+        }
+      }
+
+      html += `<div class="report-footer-note">
+        Report generated on ${new Date().toLocaleString()} · Netflix Data Analytics
+      </div>`;
+
+      container.innerHTML = html;
+    } catch (err) {
+      container.innerHTML = `<div class="error-msg">Failed to generate report: ${err.message}</div>`;
+    }
+  }
+
+  loadReport();
+})();
+</script>
+</body>
+</html>

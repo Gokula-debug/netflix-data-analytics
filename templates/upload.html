@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upload Dataset — Netflix Analytics</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body class="upload-page">
+
+<div class="upload-container">
+  <div class="upload-header">
+    <span class="logo-n">N</span>
+    <div>
+      <h1>Netflix Data Analytics</h1>
+      <p>Upload your Netflix dataset CSV</p>
+    </div>
+  </div>
+
+  <div class="upload-box" id="uploadBox">
+    <div class="upload-icon">⬆</div>
+    <p class="upload-text">Drag &amp; drop your CSV file here, or click to browse</p>
+    <p class="upload-hint">Supports Netflix Titles CSV format · Max 100 MB</p>
+    <input type="file" id="fileInput" accept=".csv" style="display:none"/>
+    <button class="btn-primary" id="btnBrowse">Browse File</button>
+  </div>
+
+  <div class="upload-status" id="uploadStatus" style="display:none">
+    <div class="spinner"></div>
+    <span id="uploadStatusText">Processing…</span>
+  </div>
+
+  <div class="upload-result" id="uploadResult" style="display:none">
+    <div class="result-header">
+      <span class="result-icon success">✔</span>
+      <h2 id="resultTitle">Dataset Loaded Successfully</h2>
+    </div>
+
+    <div class="result-stats" id="resultStats"></div>
+
+    <div class="result-section">
+      <h3>Column Information</h3>
+      <div class="table-wrap">
+        <table class="stats-table" id="colInfoTable">
+          <thead><tr><th>Column</th><th>Type</th><th>Non-Null</th><th>Missing</th><th>Missing %</th><th>Unique</th></tr></thead>
+          <tbody id="colInfoBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <h3>Dataset Preview (first 10 rows)</h3>
+      <div class="table-wrap" id="previewWrap">
+        <div id="previewTable"></div>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <a href="/" class="btn-primary">Go to Dashboard</a>
+      <button class="btn-secondary" id="btnUploadAnother">Upload Another</button>
+    </div>
+  </div>
+
+  <div class="upload-result" id="uploadError" style="display:none">
+    <div class="result-header">
+      <span class="result-icon error">✖</span>
+      <h2>Upload Failed</h2>
+    </div>
+    <p id="errorMessage" style="color:#e87c86;padding:12px 0;"></p>
+    <button class="btn-secondary" id="btnTryAgain">Try Again</button>
+  </div>
+
+  <div class="upload-nav">
+    <a href="/">← Back to Dashboard</a>
+  </div>
+</div>
+
+<script>
+(function() {
+  const fileInput   = document.getElementById('fileInput');
+  const btnBrowse   = document.getElementById('btnBrowse');
+  const uploadBox   = document.getElementById('uploadBox');
+  const status      = document.getElementById('uploadStatus');
+  const result      = document.getElementById('uploadResult');
+  const errBox      = document.getElementById('uploadError');
+  const btnAnother  = document.getElementById('btnUploadAnother');
+  const btnTryAgain = document.getElementById('btnTryAgain');
+
+  btnBrowse.addEventListener('click', () => fileInput.click());
+
+  uploadBox.addEventListener('dragover', e => { e.preventDefault(); uploadBox.classList.add('drag-over'); });
+  uploadBox.addEventListener('dragleave', () => uploadBox.classList.remove('drag-over'));
+  uploadBox.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadBox.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+  });
+
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) processFile(fileInput.files[0]); });
+
+  btnAnother.addEventListener('click', reset);
+  btnTryAgain.addEventListener('click', reset);
+
+  function reset() {
+    uploadBox.style.display = '';
+    result.style.display = 'none';
+    errBox.style.display = 'none';
+    status.style.display = 'none';
+    fileInput.value = '';
+  }
+
+  function processFile(file) {
+    uploadBox.style.display = 'none';
+    status.style.display = 'flex';
+    document.getElementById('uploadStatusText').textContent = `Processing ${file.name}…`;
+
+    const fd = new FormData();
+    fd.append('file', file);
+
+    fetch('/api/upload', { method: 'POST', body: fd })
+      .then(r => r.json())
+      .then(data => {
+        status.style.display = 'none';
+        if (data.success) {
+          showResult(data);
+        } else {
+          showError(data.error || 'Unknown error');
+        }
+      })
+      .catch(err => {
+        status.style.display = 'none';
+        showError(err.message);
+      });
+  }
+
+  function showResult(data) {
+    result.style.display = '';
+    const v = data.validation;
+
+    // Stats
+    document.getElementById('resultStats').innerHTML = `
+      <div class="stat-pill"><span>${v.total_rows.toLocaleString()}</span>Rows</div>
+      <div class="stat-pill"><span>${v.total_columns}</span>Columns</div>
+      <div class="stat-pill"><span>${v.duplicate_rows}</span>Duplicates</div>
+      <div class="stat-pill"><span>${Object.values(v.missing_values).reduce((a,b)=>a+b,0).toLocaleString()}</span>Missing Values</div>
+    `;
+
+    // Column info table
+    const tbody = document.getElementById('colInfoBody');
+    tbody.innerHTML = data.column_info.map(c => `
+      <tr>
+        <td>${c.column}</td>
+        <td style="color:#e5a00d">${c.dtype}</td>
+        <td>${c.non_null.toLocaleString()}</td>
+        <td style="color:${c.null_count>0?'#e87c86':'#4caf50'}">${c.null_count.toLocaleString()}</td>
+        <td>${c.null_pct}%</td>
+        <td>${c.unique_values.toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    // Preview table
+    if (data.preview && data.preview.length > 0) {
+      const cols = Object.keys(data.preview[0]);
+      const thead = `<thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>`;
+      const rows  = data.preview.map(r =>
+        `<tr>${cols.map(c=>`<td>${String(r[c]).substring(0,60)}${String(r[c]).length>60?'…':''}</td>`).join('')}</tr>`
+      ).join('');
+      document.getElementById('previewTable').innerHTML = `<table class="stats-table">${thead}<tbody>${rows}</tbody></table>`;
+    }
+  }
+
+  function showError(msg) {
+    errBox.style.display = '';
+    document.getElementById('errorMessage').textContent = msg;
+  }
+})();
+</script>
+</body>
+</html>

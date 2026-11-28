@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Netflix Data Analytics</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════════════════════ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <span class="logo-n">N</span>
+    <div class="logo-text">
+      <span class="brand-name">Netflix</span>
+      <span class="brand-sub">Data Analytics</span>
+    </div>
+  </div>
+
+  <ul class="nav-menu">
+    <li class="nav-item active" data-page="overview">
+      <span class="nav-icon">◈</span> Overview
+    </li>
+    <li class="nav-item" data-page="movies-shows">
+      <span class="nav-icon">⬡</span> Movies vs TV Shows
+    </li>
+    <li class="nav-item" data-page="genres">
+      <span class="nav-icon">◉</span> Genre Analysis
+    </li>
+    <li class="nav-item" data-page="countries">
+      <span class="nav-icon">◎</span> Country Analysis
+    </li>
+    <li class="nav-item" data-page="release-years">
+      <span class="nav-icon">◈</span> Release Years
+    </li>
+    <li class="nav-item" data-page="ratings">
+      <span class="nav-icon">◇</span> Content Ratings
+    </li>
+    <li class="nav-item" data-page="duration">
+      <span class="nav-icon">⬠</span> Movie Duration
+    </li>
+  </ul>
+
+  <div class="sidebar-footer">
+    <a href="/upload" class="btn-upload-link">⬆ Upload Dataset</a>
+    <a href="/report" class="btn-upload-link" style="margin-top:8px;">⬇ Reports</a>
+  </div>
+</nav>
+
+<!-- ══ MAIN CONTENT ══════════════════════════════════════════════════════════ -->
+<main class="main-content" id="main">
+
+  <!-- ── GLOBAL FILTER BAR ─────────────────────────────────────────────── -->
+  <div class="filter-bar" id="filterBar">
+    <div class="filter-label">Filters:</div>
+    <select class="filter-select" id="filterType">
+      <option value="All">All Types</option>
+    </select>
+    <select class="filter-select" id="filterGenre">
+      <option value="All">All Genres</option>
+    </select>
+    <select class="filter-select" id="filterCountry">
+      <option value="All">All Countries</option>
+    </select>
+    <select class="filter-select" id="filterRating">
+      <option value="All">All Ratings</option>
+    </select>
+    <select class="filter-select" id="filterYearFrom">
+      <option value="">From Year</option>
+    </select>
+    <select class="filter-select" id="filterYearTo">
+      <option value="">To Year</option>
+    </select>
+    <button class="btn-filter" id="btnApplyFilter">Apply</button>
+    <button class="btn-filter btn-reset" id="btnResetFilter">Reset</button>
+  </div>
+
+  <!-- ══════════════════════ PAGE: OVERVIEW ═════════════════════════════ -->
+  <section class="page active" id="page-overview">
+    <div class="page-header">
+      <h1>Overview Dashboard</h1>
+      <p class="page-subtitle">Discovering Insights Through Data</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card"><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-label">Total Titles</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="kpiMovies">—</div><div class="kpi-label">Movies</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="kpiShows">—</div><div class="kpi-label">TV Shows</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="kpiCountries">—</div><div class="kpi-label">Countries</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="kpiGenres">—</div><div class="kpi-label">Genres</div></div>
+      <div class="kpi-card"><div class="kpi-value kpi-sm" id="kpiTopGenre">—</div><div class="kpi-label">Top Genre</div></div>
+      <div class="kpi-card"><div class="kpi-value kpi-sm" id="kpiTopRating">—</div><div class="kpi-label">Top Rating</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="kpiAvgDur">—</div><div class="kpi-label">Avg Movie Duration (min)</div></div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Movies vs TV Shows</div>
+        <div class="chart-wrap"><canvas id="chartTypeDist"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Content Releases by Year</div>
+        <div class="chart-wrap"><canvas id="chartReleaseYear"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Top 10 Genres</div>
+        <div class="chart-wrap"><canvas id="chartTopGenres"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Top 10 Countries</div>
+        <div class="chart-wrap"><canvas id="chartTopCountries"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insights-section" id="insightsOverview"></div>
+  </section>
+
+  <!-- ══════════════════ PAGE: MOVIES vs TV SHOWS ═══════════════════════ -->
+  <section class="page" id="page-movies-shows">
+    <div class="page-header">
+      <h1>Movies vs TV Shows</h1>
+      <p class="page-subtitle">Detailed content type comparison</p>
+    </div>
+
+    <div class="kpi-grid" id="kpiMvT">
+      <div class="kpi-card"><div class="kpi-value" id="mvtMovies">—</div><div class="kpi-label">Total Movies</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="mvtShows">—</div><div class="kpi-label">Total TV Shows</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="mvtMoviePct">—</div><div class="kpi-label">Movies %</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="mvtShowPct">—</div><div class="kpi-label">TV Shows %</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Distribution (Donut)</div>
+        <div class="chart-wrap"><canvas id="chartMvtDonut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Movies vs TV Shows by Release Year</div>
+        <div class="chart-wrap"><canvas id="chartMvtByYear"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insights-section" id="insightsMvt"></div>
+  </section>
+
+  <!-- ══════════════════════ PAGE: GENRES ═══════════════════════════════ -->
+  <section class="page" id="page-genres">
+    <div class="page-header">
+      <h1>Genre Analysis</h1>
+      <p class="page-subtitle">Exploring Netflix's content genre landscape</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-value" id="genreTotal">—</div><div class="kpi-label">Total Genres</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Top 10 Genres (All Content)</div>
+        <div class="chart-wrap"><canvas id="chartGenreTop10"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Movies vs TV Shows per Genre</div>
+        <div class="chart-wrap"><canvas id="chartGenreByType"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card full-width">
+      <div class="chart-title">Least Represented Genres</div>
+      <div class="chart-wrap"><canvas id="chartGenreBottom10"></canvas></div>
+    </div>
+
+    <div class="insights-section" id="insightsGenres"></div>
+  </section>
+
+  <!-- ══════════════════════ PAGE: COUNTRIES ════════════════════════════ -->
+  <section class="page" id="page-countries">
+    <div class="page-header">
+      <h1>Country Analysis</h1>
+      <p class="page-subtitle">Netflix content production around the world</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-value" id="countryTotal">—</div><div class="kpi-label">Countries Represented</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Top 10 Countries by Content Volume</div>
+        <div class="chart-wrap"><canvas id="chartCountryTop10"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Movies vs TV Shows — Top Countries</div>
+        <div class="chart-wrap"><canvas id="chartCountryByType"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insights-section" id="insightsCountries"></div>
+  </section>
+
+  <!-- ══════════════════════ PAGE: RELEASE YEARS ════════════════════════ -->
+  <section class="page" id="page-release-years">
+    <div class="page-header">
+      <h1>Release Year Analysis</h1>
+      <p class="page-subtitle">Annual and decade-wise content release trends</p>
+    </div>
+
+    <div class="kpi-grid" id="kpiYears">
+      <div class="kpi-card"><div class="kpi-value" id="yearPeak">—</div><div class="kpi-label">Peak Release Year</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="yearOldest">—</div><div class="kpi-label">Oldest Year</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="yearNewest">—</div><div class="kpi-label">Newest Year</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="yearRange">—</div><div class="kpi-label">Year Range</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Total Releases per Year</div>
+        <div class="chart-wrap"><canvas id="chartYearLine"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Movies vs TV Shows by Year (Stacked)</div>
+        <div class="chart-wrap"><canvas id="chartYearStacked"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card full-width">
+      <div class="chart-title">Content by Decade</div>
+      <div class="chart-wrap"><canvas id="chartDecade"></canvas></div>
+    </div>
+
+    <div class="insights-section" id="insightsYears"></div>
+  </section>
+
+  <!-- ══════════════════════ PAGE: RATINGS ══════════════════════════════ -->
+  <section class="page" id="page-ratings">
+    <div class="page-header">
+      <h1>Content Rating Analysis</h1>
+      <p class="page-subtitle">Audience classification and rating distribution</p>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Rating Distribution (All Content)</div>
+        <div class="chart-wrap"><canvas id="chartRatingBar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Rating Distribution (Donut)</div>
+        <div class="chart-wrap"><canvas id="chartRatingDonut"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card full-width">
+      <div class="chart-title">Movies vs TV Shows per Rating</div>
+      <div class="chart-wrap"><canvas id="chartRatingByType"></canvas></div>
+    </div>
+
+    <div class="insights-section" id="insightsRatings"></div>
+  </section>
+
+  <!-- ══════════════════════ PAGE: DURATION ═════════════════════════════ -->
+  <section class="page" id="page-duration">
+    <div class="page-header">
+      <h1>Movie Duration Analysis</h1>
+      <p class="page-subtitle">Duration statistics, distribution, and trends</p>
+    </div>
+
+    <div class="kpi-grid" id="kpiDuration">
+      <div class="kpi-card"><div class="kpi-value" id="durAvg">—</div><div class="kpi-label">Avg Duration (min)</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="durMedian">—</div><div class="kpi-label">Median (min)</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="durMin">—</div><div class="kpi-label">Shortest (min)</div></div>
+      <div class="kpi-card"><div class="kpi-value" id="durMax">—</div><div class="kpi-label">Longest (min)</div></div>
+    </div>
+
+    <div class="duration-extremes" id="durExtremes"></div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Duration Histogram (30-min buckets)</div>
+        <div class="chart-wrap"><canvas id="chartDurHist"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Duration Categories</div>
+        <div class="chart-wrap"><canvas id="chartDurCat"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-card full-width">
+      <div class="chart-title">Average Movie Duration by Release Year</div>
+      <div class="chart-wrap"><canvas id="chartDurByYear"></canvas></div>
+    </div>
+
+    <div class="chart-card full-width">
+      <div class="chart-title">Average Duration by Genre (Top 10)</div>
+      <div class="chart-wrap"><canvas id="chartDurByGenre"></canvas></div>
+    </div>
+
+    <div class="insights-section" id="insightsDuration"></div>
+  </section>
+
+</main>
+
+<script src="/static/js/dashboard.js"></script>
+</body>
+</html>
